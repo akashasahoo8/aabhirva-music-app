@@ -1,0 +1,17 @@
+{
+  "appId": "com.aabhirva.music",
+  "appName": "Aabhirva Music",
+  "webDir": "www",
+  "server": {
+    "url": "https://aabhirva-music.netlify.app",
+    "cleartext": false,
+    "allowNavigation": [
+      "aabhirva-music.netlify.app",
+      "*.firebaseapp.com",
+      "*.googleapis.com"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#08090C"
+  }
+}
