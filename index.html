@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aabhirva Studios & AS Music Production — Automated Music & Lyrics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        obsidian: '#08090C',
+                        charcoal: '#11131A',
+                        slatepanel: '#181B24',
+                        ambercinema: '#F59E0B',
+                        crimsoncinema: '#DC2626',
+                        cyancinema: '#06B6D4',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background: radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.11), transparent 38%),
+                        radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.08), transparent 38%),
+                        #08090C;
+            color: #F3F4F6;
+            font-family: 'Inter', system-ui, sans-serif;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(17, 19, 26, 0.5); }
+        ::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.3); border-radius: 9999px; }
+        .lyric-line { transition: transform 0.3s ease, color 0.25s ease, text-shadow 0.3s ease; }
+        .lyric-active { color: #FFFFFF; text-shadow: 0 0 24px rgba(245, 158, 11, 0.45); transform: scale(1.03); }
+        input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+        input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 9999px; background: rgba(255,255,255,0.14); }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; height: 13px; width: 13px; border-radius: 9999px;
+            background: #F59E0B; margin-top: -4px;
+        }
+        @keyframes eqBounce { 0%, 100% { height: 22%; } 50% { height: 92%; } }
+        .eq-bar { width: 3px; border-radius: 9999px; background: linear-gradient(to top, #F59E0B, #06B6D4); animation: eqBounce 0.9s ease-in-out infinite; }
+        .eq-paused .eq-bar { animation-play-state: paused; height: 25% !important; }
+        #welcomeOverlay {
+            position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
+            background: radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.16), rgba(8, 9, 12, 0.96) 65%);
+            backdrop-filter: blur(10px); transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+        #welcomeOverlay.welcome-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        #fireworksCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+        .countdown-box { background: rgba(255,255,255,0.05); border: 1px solid rgba(245,158,11,0.28); border-radius: 1rem; padding: 0.75rem; min-width: 68px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Welcome Overlay -->
+    <div id="welcomeOverlay">
+        <canvas id="fireworksCanvas"></canvas>
+        <div class="relative z-10 max-w-xl w-full mx-4 text-center p-7 sm:p-10 rounded-3xl bg-obsidian/70 border border-white/10 shadow-2xl backdrop-blur-xl">
+            <p id="welcomeBrandTag" class="text-[11px] font-bold uppercase tracking-[0.25em] text-ambercinema mb-2">
+                Aabhirva Studios &amp; AS Music Production
+            </p>
+            <h2 class="text-2xl sm:text-4xl font-black text-white leading-tight">
+                Countdown to New Year <span class="text-ambercinema">2027</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-gray-300 mt-2.5">
+                Fresh Hindi, Odia, Telugu &amp; Devotional releases with synchronized lyrics.
+            </p>
+            <div class="grid grid-cols-4 gap-2 sm:gap-3 mt-6 max-w-md mx-auto">
+                <div class="countdown-box"><div id="cdDays" class="text-xl sm:text-3xl font-black text-white font-mono">00</div><div class="text-[10px] uppercase text-gray-400">Days</div></div>
+                <div class="countdown-box"><div id="cdHours" class="text-xl sm:text-3xl font-black text-ambercinema font-mono">00</div><div class="text-[10px] uppercase text-gray-400">Hours</div></div>
+                <div class="countdown-box"><div id="cdMinutes" class="text-xl sm:text-3xl font-black text-white font-mono">00</div><div class="text-[10px] uppercase text-gray-400">Mins</div></div>
+                <div class="countdown-box"><div id="cdSeconds" class="text-xl sm:text-3xl font-black text-cyancinema font-mono">00</div><div class="text-[10px] uppercase text-gray-400">Secs</div></div>
+            </div>
+            <button id="enterPortalBtn" type="button" class="mt-7 px-7 py-3 rounded-2xl text-sm font-extrabold bg-gradient-to-r from-ambercinema to-amber-500 text-obsidian shadow-lg">
+                Enter Music Portal &rarr;
+            </button>
+            <p class="text-[10px] text-gray-500 mt-4">Founded by Satyavrat</p>
+        </div>
+    </div>
+
+    <audio id="realAudio" preload="metadata"></audio>
+    <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 border-b border-white/10 bg-obsidian/85 backdrop-blur-xl">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+            <div class="min-w-0">
+                <h1 id="headerSiteName" class="text-sm sm:text-base font-extrabold text-white truncate">Aabhirva Studios &amp; AS Music Production</h1>
+                <p class="text-[11px] text-gray-400 flex items-center gap-1.5 truncate">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
+                    <span>Live Sync</span>
+                    <span id="headerVersionBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300">v0.19</span>
+                    &bull; Founded by Satyavrat
+                </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="liveListenersCount">1</span> Live
+                </div>
+                <button id="openRealAnalyticsBtn" type="button" class="admin-only hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slatepanel border border-ambercinema/40 text-ambercinema">
+                    <i data-lucide="activity" class="w-4 h-4"></i> <span class="hidden sm:inline">Real Stats</span>
+                </button>
+                <button id="openSettingsBtn" type="button" class="admin-only hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slatepanel border border-white/10 text-ambercinema">
+                    <i data-lucide="settings" class="w-4 h-4"></i> <span class="hidden sm:inline">Links &amp; Brand</span>
+                </button>
+                <button id="openUploadBtn" type="button" class="admin-only hidden items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-ambercinema to-crimsoncinema text-white">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i> <span class="hidden sm:inline">Add Track</span>
+                </button>
+                <button id="adminLogoutBtn" type="button" class="admin-only hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs bg-white/5 border border-white/10 text-gray-300">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+                <button id="openAdminLoginBtn" type="button" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slatepanel border border-ambercinema/30 text-ambercinema">
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i> <span>Admin Portal</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-5 pb-10 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <aside class="lg:col-span-4 xl:col-span-3 order-2 lg:order-1">
+            <div class="rounded-2xl bg-charcoal/90 border border-white/10 p-4 flex flex-col max-h-[calc(100vh-180px)] shadow-2xl">
+                <h2 class="text-sm font-bold text-white flex items-center justify-between mb-3">
+                    <span class="flex items-center gap-2"><i data-lucide="library" class="w-4 h-4 text-ambercinema"></i> Studio Catalog</span>
+                    <span id="trackCountBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-gray-300">0</span>
+                </h2>
+                <input id="searchInput" type="text" placeholder="Search songs, artists..." class="w-full px-3 py-2 rounded-xl bg-obsidian/80 border border-white/10 text-xs text-white mb-3 focus:outline-none focus:border-ambercinema/60" />
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                    <button data-lang="All" class="lang-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-ambercinema text-obsidian">All</button>
+                    <button data-lang="Hindi" class="lang-chip px-2.5 py-1 rounded-lg text-[11px] bg-white/5 text-gray-300">Hindi</button>
+                    <button data-lang="Odia" class="lang-chip px-2.5 py-1 rounded-lg text-[11px] bg-white/5 text-gray-300">Odia</button>
+                    <button data-lang="Telugu" class="lang-chip px-2.5 py-1 rounded-lg text-[11px] bg-white/5 text-gray-300">Telugu</button>
+                    <button data-lang="Devotional" class="lang-chip px-2.5 py-1 rounded-lg text-[11px] bg-white/5 text-gray-300">Devotional</button>
+                </div>
+                <div id="trackList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+            </div>
+        </aside>
+
+        <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-5 order-1 lg:order-2">
+            <div class="rounded-2xl bg-charcoal border border-white/10 p-5 sm:p-6 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center gap-5">
+                <img id="heroCoverImg" src="https://placehold.co/300x300/11131A/F59E0B?text=AS" alt="Cover" class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border border-white/15 shrink-0" />
+                <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                        <span id="heroLangBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-ambercinema/15 text-ambercinema border border-ambercinema/30">Hindi</span>
+                        <span id="heroProductionBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-crimsoncinema/15 text-red-300 border border-crimsoncinema/30">Aabhirva Studios</span>
+                    </div>
+                    <h2 id="heroTitle" class="text-2xl sm:text-3xl font-extrabold text-white truncate">Select a Track</h2>
+                    <p id="heroArtist" class="text-sm text-gray-300 truncate">sAkass &bull; Aabhirva Studios</p>
+                    <div class="flex flex-wrap items-center gap-2 mt-4">
+                        <button id="heroPlayBtn" type="button" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-white text-obsidian hover:bg-ambercinema">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i> Play Track
+                        </button>
+                    </div>
+                </div>
+                <div id="heroEqualizer" class="eq-paused hidden sm:flex items-end gap-1 h-12 px-2 shrink-0">
+                    <div class="eq-bar"></div><div class="eq-bar" style="animation-delay:0.2s"></div><div class="eq-bar" style="animation-delay:0.4s"></div><div class="eq-bar" style="animation-delay:0.1s"></div>
+                </div>
+            </div>
+
+            <div class="rounded-2xl bg-charcoal/85 border border-white/10 flex flex-col overflow-hidden shadow-2xl min-h-[300px]">
+                <div class="px-5 py-3 border-b border-white/10 flex items-center justify-between bg-obsidian/50">
+                    <span class="text-xs font-semibold text-gray-300 flex items-center gap-2"><i data-lucide="align-center" class="w-4 h-4 text-cyancinema"></i> Synchronized Lyrics</span>
+                    <span id="lyricsCountLabel" class="text-[11px] text-gray-400">0 lines</span>
+                </div>
+                <div id="lyricsContainer" class="flex-1 overflow-y-auto px-6 py-10 space-y-4 text-center lg:text-left"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Public Streaming Performance Report + YouTube Releases + Festivals -->
+    <section class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 pb-32 space-y-6">
+        <div class="rounded-2xl bg-charcoal/90 border border-white/10 p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-white uppercase flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4 text-ambercinema"></i> Streaming Performance Report</h3>
+                    <p class="text-xs text-gray-400">Daily, Weekly, Monthly &amp; Yearly overview</p>
+                </div>
+                <div class="flex items-center gap-1.5 bg-obsidian/80 p-1 rounded-xl border border-white/10">
+                    <button data-period="daily" class="report-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-ambercinema text-obsidian">Daily</button>
+                    <button data-period="weekly" class="report-tab px-3 py-1.5 rounded-lg text-xs text-gray-300">Weekly</button>
+                    <button data-period="monthly" class="report-tab px-3 py-1.5 rounded-lg text-xs text-gray-300">Monthly</button>
+                    <button data-period="yearly" class="report-tab px-3 py-1.5 rounded-lg text-xs text-gray-300">Yearly</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3.5"><p class="text-[11px] text-gray-400">Total Streams</p><p id="reportTotalStreams" class="text-xl font-extrabold text-white mt-1">0</p></div>
+                <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3.5"><p class="text-[11px] text-gray-400">Growth Rate</p><p id="reportGrowthRate" class="text-xl font-extrabold text-emerald-400 mt-1">+14.2%</p></div>
+                <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3.5"><p class="text-[11px] text-gray-400">Active Songs</p><p id="reportActiveSongs" class="text-xl font-extrabold text-ambercinema mt-1">0</p></div>
+                <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3.5"><p class="text-[11px] text-gray-400">Top Language</p><p id="reportTopLang" class="text-xl font-extrabold text-cyancinema mt-1">Hindi</p></div>
+            </div>
+            <div id="reportSongsList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Auto-Synced YouTube Releases (All 14 Channels) -->
+        <div id="youtube-releases-section" class="rounded-2xl bg-charcoal/90 border border-white/10 p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-white uppercase flex items-center gap-2"><i data-lucide="radio" class="w-4 h-4 text-red-500"></i> Auto-Synced YouTube Releases</h3>
+                    <p class="text-xs text-gray-400">All 14 Aabhirva Studios &amp; Artist channels</p>
+                </div>
+                <a id="activeYtChannelLink" href="https://youtube.com/channel/UCKaYHdSkK_-yGQZCMrAHufQ" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl text-[11px] font-bold bg-red-500/15 border border-red-500/30 text-red-400">Open on YouTube</a>
+            </div>
+            <div id="ytChannelTabs" class="flex flex-wrap gap-1.5"></div>
+            <div id="ytActivePlayerWrap" class="hidden rounded-2xl overflow-hidden bg-obsidian border border-white/10">
+                <div class="px-4 py-2 border-b border-white/10 flex items-center justify-between">
+                    <p id="ytActivePlayerTitle" class="text-xs font-bold text-white truncate">Now Playing</p>
+                    <button id="closeYtPlayerBtn" type="button" class="text-xs text-gray-400 hover:text-white">Close</button>
+                </div>
+                <div class="aspect-video w-full"><iframe id="ytActiveIframe" class="w-full h-full" src="" frameborder="0" allowfullscreen></iframe></div>
+            </div>
+            <div id="ytReleasesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+        </div>
+
+        <footer class="rounded-2xl bg-charcoal/95 border border-white/10 p-6 text-center text-xs text-gray-400">
+            &copy; 2026 Aabhirva Studios &amp; AS Music Production &bull; Founded by <span class="text-ambercinema font-semibold">Satyavrat</span>
+        </footer>
+    </section>
+
+    <!-- Sticky Bottom Player Bar -->
+    <footer class="fixed bottom-0 left-0 right-0 z-40 bg-obsidian/95 backdrop-blur-xl border-t border-white/10 px-4 py-3">
+        <div class="max-w-[1600px] mx-auto grid grid-cols-1 md:grid-cols-12 items-center gap-3">
+            <div class="md:col-span-4 flex items-center gap-3 min-w-0">
+                <img id="barCoverImg" src="https://placehold.co/100x100/11131A/F59E0B?text=AS" class="w-11 h-11 rounded-xl object-cover border border-white/10 shrink-0" />
+                <div class="min-w-0"><div id="barTitle" class="text-sm font-bold text-white truncate">No Track</div><div id="barArtist" class="text-xs text-gray-400 truncate">Aabhirva Studios</div></div>
+            </div>
+            <div class="md:col-span-5 flex flex-col items-center gap-1.5">
+                <div class="flex items-center gap-4">
+                    <button id="prevBtn" type="button" class="text-gray-400 hover:text-white"><i data-lucide="skip-back" class="w-5 h-5"></i></button>
+                    <button id="playPauseBtn" type="button" class="w-10 h-10 rounded-full bg-ambercinema text-obsidian flex items-center justify-center"><i id="playPauseIcon" data-lucide="play" class="w-5 h-5 fill-current"></i></button>
+                    <button id="nextBtn" type="button" class="text-gray-400 hover:text-white"><i data-lucide="skip-forward" class="w-5 h-5"></i></button>
+                </div>
+                <div class="w-full flex items-center gap-2">
+                    <span id="currentTimeLabel" class="text-[11px] font-mono text-gray-400 w-9 text-right">0:00</span>
+                    <input id="seekSlider" type="range" min="0" max="100" step="0.1" value="0" class="flex-1" />
+                    <span id="durationLabel" class="text-[11px] font-mono text-gray-400 w-9">0:00</span>
+                </div>
+            </div>
+            <div class="hidden md:flex md:col-span-3 items-center justify-end gap-2">
+                <i data-lucide="volume-2" class="w-4 h-4 text-gray-400"></i>
+                <input id="volumeSlider" type="range" min="0" max="1" step="0.02" value="0.75" class="w-24" />
+            </div>
+        </div>
+    </footer>
+
+    <!-- Admin Login Modal -->
+    <div id="adminLoginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+        <div class="w-full max-w-md rounded-2xl bg-charcoal border border-ambercinema/40 p-6">
+            <h3 class="text-base font-bold text-white mb-4">Admin Portal Login</h3>
+            <form id="adminLoginForm" class="space-y-3">
+                <input id="adminEmailInput" type="email" required placeholder="Admin Email" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
+                <input id="adminPasswordInput" type="password" required placeholder="Admin Password" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
+                <p id="adminLoginError" class="text-[11px] text-red-400 hidden"></p>
+                <div class="flex justify-end gap-2">
+                    <button id="cancelAdminLoginBtn" type="button" class="px-4 py-2 rounded-xl text-xs bg-white/5 text-gray-300">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-ambercinema text-obsidian">Unlock Admin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin-Only Real Accurate Count Modal -->
+    <div id="realAnalyticsModal" class="fixed inset-0 z-[136] hidden items-center justify-center bg-black/85 p-4">
+        <div class="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl bg-charcoal border border-ambercinema/40 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white">Real Accurate Count Report <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-ambercinema/15 text-ambercinema">Admin Only</span></h3>
+                    <p class="text-xs text-gray-400">Session-deduped on-site plays via Firebase Firestore</p>
+                </div>
+                <button id="closeRealAnalyticsBtn" type="button" class="p-2 rounded-xl bg-white/10 text-gray-300">&times;</button>
+            </div>
+            <div class="grid grid-cols-3 gap-3 mb-4">
+                <div class="rounded-xl bg-obsidian p-3"><p class="text-[11px] text-gray-400">Total Real Plays</p><p id="realTotalPlaysVal" class="text-xl font-black text-ambercinema font-mono">0</p></div>
+                <div class="rounded-xl bg-obsidian p-3"><p class="text-[11px] text-gray-400">Live Listeners</p><p id="realActiveListenersVal" class="text-xl font-black text-emerald-400 font-mono">1</p></div>
+                <div class="rounded-xl bg-obsidian p-3"><p class="text-[11px] text-gray-400">Catalog Songs</p><p id="realCatalogSongsVal" class="text-xl font-black text-cyancinema font-mono">0</p></div>
+            </div>
+            <div id="realAnalyticsList" class="flex-1 overflow-y-auto space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- Admin Add Track Modal -->
+    <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+        <div class="w-full max-w-lg rounded-2xl bg-charcoal border border-white/15 p-6">
+            <h3 class="text-lg font-bold text-white mb-4">Publish Live Track</h3>
+            <form id="uploadForm" class="space-y-3">
+                <input id="metaTitle" type="text" required placeholder="Track Title *" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/10 text-sm text-white" />
+                <input id="metaArtist" type="text" placeholder="Artist" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/10 text-sm text-white" />
+                <select id="metaLang" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/10 text-sm text-white">
+                    <option>Hindi</option><option>Odia</option><option>Telugu</option><option>Devotional</option>
+                </select>
+                <input id="metaAudioUrl" type="url" placeholder="Direct MP3 URL" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/10 text-xs text-white" />
+                <input id="metaCoverUrl" type="url" placeholder="Cover Image URL" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/10 text-xs text-white" />
+                <textarea id="metaLyrics" rows="4" placeholder="Lyrics (one line per row)" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/10 text-xs text-white"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button id="cancelUploadBtn" type="button" class="px-4 py-2 rounded-xl text-xs bg-white/10">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-ambercinema text-obsidian">Publish Live</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_TRACKS = [
+            { id: 'demo-safar', title: 'Safar: Boggie No. 5', artist: 'sAkass', language: 'Hindi', productionHouse: 'Aabhirva Studios', duration: 42, dailyStreams: 1840, coverUrl: 'https://placehold.co/400x400/11131A/F59E0B?text=Safar', audioUrl: '', lyrics: [{ time: 0, text: 'Raat ki patri pe chalti hai yeh gaadi' }, { time: 7, text: 'Boggie number paanch mein yaadon ki bahaari' }, { time: 14, text: 'Khidki se chhoot ke jaate hain saaye' }] },
+            { id: 'demo-odia', title: 'Megha Malhara', artist: 'sAkass', language: 'Odia', productionHouse: 'Music Production Odisha', duration: 38, dailyStreams: 1290, coverUrl: 'https://placehold.co/400x400/11131A/DC2626?text=Odia', audioUrl: '', lyrics: [{ time: 0, text: 'Aasha re megha aase dhire dhire' }, { time: 7, text: 'Mana ra sura baje gahira re' }] },
+            { id: 'demo-telugu', title: 'Neeli Aakasam', artist: 'sAkass', language: 'Telugu', productionHouse: 'Nexora Studios', duration: 40, dailyStreams: 1520, coverUrl: 'https://placehold.co/400x400/11131A/06B6D4?text=Telugu', audioUrl: '', lyrics: [{ time: 0, text: 'Neeli aakasam lo merise tara' }, { time: 7, text: 'Gunde lo mogindi kotha oka swara' }] }
+        ];
+        const REPORT_PERIOD = { daily: { m: 1, g: '+14.2%' }, weekly: { m: 6.4, g: '+22.8%' }, monthly: { m: 26.5, g: '+31.5%' }, yearly: { m: 310, g: '+68.4%' } };
+        const realAudio = document.getElementById('realAudio');
+        const recordedSession = new Set();
+        let isAdmin = false, tracks = [...DEFAULT_TRACKS], activeTrackId = tracks[0].id, searchQuery = '', activeLang = 'All', activePeriod = 'daily';
+        let isPlaying = false, currentTimeSec = 0, currentVolume = 0.75, timer = null, realStats = { totalPlays: 0, tracks: {} };
+
+        const fmt = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
+        const fmtNum = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : (n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(Math.round(n)));
+        const getActive = () => tracks.find(t => t.id === activeTrackId) || tracks[0];
+
+        function applyAdminUI() {
+            document.querySelectorAll('.admin-only').forEach(el => { el.classList.toggle('hidden', !isAdmin); if (el.tagName === 'BUTTON') el.classList.toggle('flex', isAdmin); });
+            document.getElementById('openAdminLoginBtn').classList.toggle('hidden', isAdmin);
+        }
+
+        function renderTracks() {
+            const q = searchQuery.toLowerCase();
+            const list = tracks.filter(t => (activeLang === 'All' || t.language === activeLang) && (!q || t.title.toLowerCase().includes(q) || (t.artist || '').toLowerCase().includes(q)));
+            document.getElementById('trackCountBadge').textContent = String(list.length);
+            document.getElementById('trackList').innerHTML = list.map(t => `
+                <div data-id="${t.id}" class="track-row flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer ${t.id === activeTrackId ? 'bg-ambercinema/15 border-ambercinema/40' : 'bg-obsidian/60 border-white/5'}">
+                    <img src="${t.coverUrl || 'https://placehold.co/100x100/11131A/F59E0B?text=AS'}" class="w-10 h-10 rounded-lg object-cover shrink-0" />
+                    <div class="min-w-0 flex-1"><div class="text-xs font-bold truncate">${t.title}</div><div class="text-[11px] text-gray-400 truncate">${t.artist} &bull; ${t.language}</div></div>
+                </div>`).join('');
+            document.querySelectorAll('.track-row').forEach(r => r.onclick = () => selectTrack(r.dataset.id, true));
+        }
+
+        function renderLyrics(track) {
+            const lines = track?.lyrics || [];
+            document.getElementById('lyricsCountLabel').textContent = `${lines.length} lines`;
+            document.getElementById('lyricsContainer').innerHTML = lines.map(l => `<div data-t="${l.time}" class="lyric-line text-lg sm:text-xl font-bold text-gray-500 cursor-pointer">${l.text}</div>`).join('');
+            document.querySelectorAll('#lyricsContainer .lyric-line').forEach(el => el.onclick = () => { currentTimeSec = Number(el.dataset.t) || 0; if (realAudio.src) realAudio.currentTime = currentTimeSec; });
+        }
+
+        function selectTrack(id, autoPlay = false) {
+            const t = tracks.find(x => x.id === id); if (!t) return;
+            pausePlay(); activeTrackId = t.id; currentTimeSec = 0;
+            document.getElementById('heroCoverImg').src = t.coverUrl || 'https://placehold.co/300x300/11131A/F59E0B?text=AS';
+            document.getElementById('barCoverImg').src = t.coverUrl || 'https://placehold.co/100x100/11131A/F59E0B?text=AS';
+            document.getElementById('heroTitle').textContent = t.title; document.getElementById('barTitle').textContent = t.title;
+            document.getElementById('heroArtist').textContent = `${t.artist || 'sAkass'} \u2022 ${t.productionHouse || 'Aabhirva Studios'}`;
+            document.getElementById('barArtist').textContent = t.artist || 'sAkass';
+            document.getElementById('heroLangBadge').textContent = t.language || 'Hindi';
+            document.getElementById('heroProductionBadge').textContent = t.productionHouse || 'Aabhirva Studios';
+            if (t.audioUrl) realAudio.src = t.audioUrl; else realAudio.removeAttribute('src');
+            renderTracks(); renderLyrics(t);
+            if (autoPlay) startPlay();
+        }
+
+        function startPlay() {
+            const t = getActive(); if (!t) return;
+            isPlaying = true;
+            if (!recordedSession.has(t.id)) {
+                recordedSession.add(t.id);
+                window.firebaseBackend?.incrementRealPlay(t.id, t.title).catch(() => {});
+            }
+            document.getElementById('heroEqualizer').classList.remove('eq-paused');
+            document.getElementById('playPauseIcon').setAttribute('data-lucide', 'pause'); lucide.createIcons();
+            if (t.audioUrl) { realAudio.volume = currentVolume; realAudio.play().catch(() => {}); }
+            clearInterval(timer);
+            timer = setInterval(() => {
+                if (t.audioUrl && !realAudio.paused) currentTimeSec = realAudio.currentTime; else currentTimeSec += 0.1;
+                const dur = (realAudio.src && !isNaN(realAudio.duration) && realAudio.duration > 0) ? realAudio.duration : (t.duration || 45);
+                if (currentTimeSec >= dur) { selectTrack(tracks[(tracks.findIndex(x => x.id === activeTrackId) + 1) % tracks.length].id, true); return; }
+                document.getElementById('currentTimeLabel').textContent = fmt(currentTimeSec);
+                document.getElementById('durationLabel').textContent = fmt(dur);
+                document.getElementById('seekSlider').value = String((currentTimeSec / dur) * 100);
+            }, 100);
+        }
+
+        function pausePlay() {
+            isPlaying = false; clearInterval(timer); realAudio.pause();
+            document.getElementById('heroEqualizer').classList.add('eq-paused');
+            document.getElementById('playPauseIcon').setAttribute('data-lucide', 'play'); lucide.createIcons();
+        }
+
+        function renderReport() {
+            const cfg = REPORT_PERIOD[activePeriod];
+            const items = tracks.map((t, i) => ({ t, v: Math.round((t.dailyStreams || (i + 1) * 900) * cfg.m) })).sort((a, b) => b.v - a.v);
+            document.getElementById('reportTotalStreams').textContent = fmtNum(items.reduce((s, x) => s + x.v, 0));
+            document.getElementById('reportGrowthRate').textContent = cfg.g;
+            document.getElementById('reportActiveSongs').textContent = String(tracks.length);
+            const max = Math.max(1, items[0]?.v || 1);
+            document.getElementById('reportSongsList').innerHTML = items.map((x, i) => `
+                <div class="rounded-xl bg-obsidian/60 border border-white/5 p-3">
+                    <div class="flex justify-between text-xs mb-1"><span>#${i + 1} ${x.t.title}</span><span class="font-mono text-ambercinema">${fmtNum(x.v)} streams</span></div>
+                    <div class="w-full h-2 rounded-full bg-white/10"><div class="h-full rounded-full bg-gradient-to-r from-ambercinema to-cyancinema" style="width:${Math.max(8, Math.round(x.v / max * 100))}%"></div></div>
+                </div>`).join('');
+        }
+
+        function renderRealStats() {
+            document.getElementById('realTotalPlaysVal').textContent = String(realStats.totalPlays || 0);
+            document.getElementById('realActiveListenersVal').textContent = document.getElementById('liveListenersCount').textContent;
+            document.getElementById('realCatalogSongsVal').textContent = String(tracks.length);
+            const entries = Object.entries(realStats.tracks || {}).map(([id, v]) => ({ id, title: v?.title || id, plays: Number(v?.plays || 0) })).sort((a, b) => b.plays - a.plays);
+            document.getElementById('realAnalyticsList').innerHTML = entries.length ? entries.map((e, i) => `<div class="p-3 rounded-xl bg-obsidian border border-white/10 flex justify-between text-xs"><span>#${i + 1} ${e.title}</span><span class="font-mono text-ambercinema">${e.plays} plays</span></div>`).join('') : '<p class="text-xs text-gray-500 text-center py-6">No real plays recorded yet.</p>';
+        }
+
+        window.onLiveCatalogUpdate = (live) => { if (live?.length) { tracks = live; renderTracks(); renderReport(); renderRealStats(); } };
+        window.onLiveRealStatsUpdate = (d) => { realStats = d || { totalPlays: 0, tracks: {} }; renderRealStats(); };
+        window.onLiveAuthChange = (ok) => { isAdmin = ok; applyAdminUI(); };
+
+        document.getElementById('enterPortalBtn').onclick = () => document.getElementById('welcomeOverlay').classList.add('welcome-hidden');
+        document.getElementById('playPauseBtn').onclick = () => isPlaying ? pausePlay() : startPlay();
+        document.getElementById('heroPlayBtn').onclick = () => isPlaying ? pausePlay() : startPlay();
+        document.getElementById('nextBtn').onclick = () => selectTrack(tracks[(tracks.findIndex(x => x.id === activeTrackId) + 1) % tracks.length].id, true);
+        document.getElementById('prevBtn').onclick = () => selectTrack(tracks[(tracks.findIndex(x => x.id === activeTrackId) - 1 + tracks.length) % tracks.length].id, true);
+        document.getElementById('searchInput').oninput = (e) => { searchQuery = e.target.value; renderTracks(); };
+        document.getElementById('volumeSlider').oninput = (e) => { currentVolume = parseFloat(e.target.value); realAudio.volume = currentVolume; };
+        document.querySelectorAll('.lang-chip').forEach(c => c.onclick = () => { activeLang = c.dataset.lang; renderTracks(); });
+        document.querySelectorAll('.report-tab').forEach(b => b.onclick = () => { activePeriod = b.dataset.period; renderReport(); });
+
+        const loginM = document.getElementById('adminLoginModal');
+        document.getElementById('openAdminLoginBtn').onclick = () => { loginM.classList.remove('hidden'); loginM.classList.add('flex'); };
+        document.getElementById('cancelAdminLoginBtn').onclick = () => loginM.classList.add('hidden');
+        document.getElementById('adminLoginForm').onsubmit = async (e) => {
+            e.preventDefault();
+            try { await window.firebaseBackend.login(document.getElementById('adminEmailInput').value.trim(), document.getElementById('adminPasswordInput').value); loginM.classList.add('hidden'); }
+            catch (err) { const el = document.getElementById('adminLoginError'); el.textContent = 'Invalid email/password'; el.classList.remove('hidden'); }
+        };
+        document.getElementById('adminLogoutBtn').onclick = () => window.firebaseBackend?.logout();
+
+        const realM = document.getElementById('realAnalyticsModal');
+        document.getElementById('openRealAnalyticsBtn').onclick = () => { renderRealStats(); realM.classList.remove('hidden'); realM.classList.add('flex'); };
+        document.getElementById('closeRealAnalyticsBtn').onclick = () => realM.classList.add('hidden');
+
+        const upM = document.getElementById('uploadModal');
+        document.getElementById('openUploadBtn').onclick = () => { upM.classList.remove('hidden'); upM.classList.add('flex'); };
+        document.getElementById('cancelUploadBtn').onclick = () => upM.classList.add('hidden');
+        document.getElementById('uploadForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const obj = {
+                id: 'track-' + Date.now(),
+                title: document.getElementById('metaTitle').value.trim(),
+                artist: document.getElementById('metaArtist').value.trim() || 'sAkass',
+                language: document.getElementById('metaLang').value,
+                audioUrl: document.getElementById('metaAudioUrl').value.trim(),
+                coverUrl: document.getElementById('metaCoverUrl').value.trim() || 'https://placehold.co/400x400/11131A/F59E0B?text=AS',
+                duration: 45, dailyStreams: 1000, createdAt: Date.now(),
+                lyrics: document.getElementById('metaLyrics').value.split(/\r?\n/).filter(Boolean).map((text, i) => ({ time: i * 5, text }))
+            };
+            await window.firebaseBackend?.saveTrack(obj);
+            upM.classList.add('hidden');
+        };
+
+        const target = new Date('2027-01-01T00:00:00').getTime();
+        const tick = () => {
+            const d = Math.max(0, target - Date.now());
+            document.getElementById('cdDays').textContent = String(Math.floor(d / 864e5)).padStart(2, '0');
+            document.getElementById('cdHours').textContent = String(Math.floor((d / 36e5) % 24)).padStart(2, '0');
+            document.getElementById('cdMinutes').textContent = String(Math.floor((d / 6e4) % 60)).padStart(2, '0');
+            document.getElementById('cdSeconds').textContent = String(Math.floor((d / 1e3) % 60)).padStart(2, '0');
+        };
+        tick(); setInterval(tick, 1000);
+
+        const YT_KEY = 'AIzaSyD5Txy3cZGuYF88NLNtEX_U12iDR-JlNZM';
+        const YT_CH = [
+            { n: 'Novastra Studios', id: 'UCKaYHdSkK_-yGQZCMrAHufQ' },
+            { n: 'Aabhirva Studios', id: 'UCDmezT4v0mIToc2dfUvlwNg' },
+            { n: 'sAkash', id: 'UCSY7B92fFUZvm3XZiLwD5mA' },
+            { n: 'sAkass', id: 'UChAqzgZPx3Uae31L5du8oQA' },
+            { n: 'sAnimesh', id: 'UCVFWgIuhASvOYt9efdmS4eA' },
+            { n: 'GMB Entertainment', id: 'UC-CtlsAQT-WNDYcIfR4AQew' },
+            { n: 'AS Music Production', id: 'UCNZwF55KrvWaey1qV1YEcGw' },
+            { n: 'Alfaz Records', id: 'UCavnIkiz3GYRIzDR16VHRUQ' },
+            { n: 'sMadhu', id: 'UC5_FUPm3NomEsSuXoronx5Q' },
+            { n: 'Music Production Odisha', id: 'UCQmlYu2acu1n83I8YtIGf_w' },
+            { n: 'AS Music (Alt)', id: 'UCHEDpB6xb5iK0Tib0lrnsVA' },
+            { n: 'SanKirtan Topic', id: 'UCQE8GPboVksAY0fs21B7J7A' },
+            { n: 'Nexora Studios', id: 'UCfw--Uq4TO37h0ErZq4AuZw' },
+            { n: 'Aabhirva (New)', id: 'UCV_wlaBRULY7qg8U9s6bgDg' }
+        ];
+        let ytId = YT_CH[0].id;
+        function renderYtTabs() {
+            document.getElementById('ytChannelTabs').innerHTML = YT_CH.map(c => `<button data-id="${c.id}" class="yt-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold border ${c.id === ytId ? 'bg-ambercinema text-obsidian border-ambercinema' : 'bg-white/5 text-gray-300 border-white/10'}">${c.n}</button>`).join('');
+            document.querySelectorAll('.yt-btn').forEach(b => b.onclick = () => { ytId = b.dataset.id; renderYtTabs(); loadYt(ytId); });
+        }
+        async function loadYt(id) {
+            document.getElementById('activeYtChannelLink').href = `https://youtube.com/channel/${id}`;
+            const pl = id.startsWith('UC') ? 'UU' + id.slice(2) : id;
+            try {
+                const res = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=12&playlistId=${pl}&key=${YT_KEY}`);
+                const data = await res.json();
+                document.getElementById('ytReleasesGrid').innerHTML = (data.items || []).map(it => {
+                    const vid = it.snippet?.resourceId?.videoId;
+                    const title = it.snippet?.title || 'Release';
+                    const thumb = it.snippet?.thumbnails?.medium?.url || '';
+                    return vid ? `<div data-vid="${vid}" data-title="${title.replace(/"/g, '&quot;')}" class="yt-card rounded-2xl overflow-hidden bg-obsidian border border-white/10 cursor-pointer"><img src="${thumb}" class="w-full aspect-video object-cover" /><div class="p-3 text-xs font-bold line-clamp-2">${title}</div></div>` : '';
+                }).join('');
+                document.querySelectorAll('.yt-card').forEach(card => card.onclick = () => {
+                    document.getElementById('ytActiveIframe').src = `https://www.youtube.com/embed/${card.dataset.vid}?autoplay=1`;
+                    document.getElementById('ytActivePlayerTitle').textContent = card.dataset.title;
+                    document.getElementById('ytActivePlayerWrap').classList.remove('hidden');
+                });
+            } catch (e) {}
+        }
+        document.getElementById('closeYtPlayerBtn').onclick = () => { document.getElementById('ytActiveIframe').src = ''; document.getElementById('ytActivePlayerWrap').classList.add('hidden'); };
+
+        renderYtTabs(); loadYt(ytId);
+        selectTrack(activeTrackId, false); renderReport(); applyAdminUI(); lucide.createIcons();
+    </script>
+
+    <!-- Firebase Backend (Aabhirva Studios ONLY) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+        import { getFirestore, collection, doc, setDoc, onSnapshot, query, orderBy, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+        const app = initializeApp({
+            apiKey: "AIzaSyB6l6E6Dw14cI87ugj8AX8ab5036tXuITE",
+            authDomain: "aabhirva-studios.firebaseapp.com",
+            projectId: "aabhirva-studios",
+            storageBucket: "aabhirva-studios.firebasestorage.app",
+            messagingSenderId: "241104932560",
+            appId: "1:241104932560:web:01d7a4a4875f7d519858d5",
+            measurementId: "G-D279HPQ0XG"
+        });
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        onSnapshot(query(collection(db, "tracks"), orderBy("createdAt", "desc")), (snap) => {
+            const live = []; snap.forEach(d => live.push({ id: d.id, ...d.data() }));
+            if (live.length) window.onLiveCatalogUpdate?.(live);
+        });
+        onSnapshot(doc(db, "settings", "realStats"), (s) => { if (s.exists()) window.onLiveRealStatsUpdate?.(s.data()); });
+        onAuthStateChanged(auth, (u) => window.onLiveAuthChange?.(Boolean(u)));
+
+        const vid = sessionStorage.getItem('aabhirva_vid') || ('v_' + Math.random().toString(36).slice(2, 9));
+        sessionStorage.setItem('aabhirva_vid', vid);
+        const ping = () => setDoc(doc(db, "presence", vid), { lastSeen: Date.now() }, { merge: true }).catch(() => {});
+        ping(); setInterval(ping, 30000);
+        onSnapshot(collection(db, "presence"), (snap) => {
+            const now = Date.now(); let c = 0;
+            snap.forEach(d => { if (now - (d.data()?.lastSeen || 0) < 90000) c++; });
+            document.getElementById('liveListenersCount').textContent = String(Math.max(1, c));
+        });
+
+        window.firebaseBackend = {
+            saveTrack: (t) => setDoc(doc(db, "tracks", t.id), t, { merge: true }),
+            incrementRealPlay: (id, title) => setDoc(doc(db, "settings", "realStats"), {
+                totalPlays: increment(1),
+                tracks: { [id]: { title: title || id, plays: increment(1), lastPlayedAt: Date.now() } }
+            }, { merge: true }),
+            login: (e, p) => signInWithEmailAndPassword(auth, e, p),
+            logout: () => signOut(auth)
+        };
+    </script>
+</body>
+</html>
